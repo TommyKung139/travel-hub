@@ -371,6 +371,7 @@ const en = {
   'srv.itinFail': 'Gemini could not make a plan: {msg}',
   'srv.itinTooLong': 'The plan was too long to finish. Try fewer places or a shorter trip.',
   'srv.itinTimeout': 'Gemini took too long. Try again.',
+  'srv.itinBusy': 'Gemini is very busy right now (high demand). Wait a minute and press Generate again.',
   'srv.itinParse': 'The AI answer could not be read. Try again.',
   'srv.cantReachAi': 'Could not reach the AI service.',
 };
@@ -718,6 +719,7 @@ const zh: Record<Key, string> = {
   'srv.itinFail': 'Gemini 無法產生行程：{msg}',
   'srv.itinTooLong': '行程內容太長，無法完成。請減少地點數量或縮短旅程。',
   'srv.itinTimeout': 'Gemini 花太久時間，請再試一次。',
+  'srv.itinBusy': 'Gemini 目前使用量很大（需求過高），請等一分鐘後再按一次「產生行程」。',
   'srv.itinParse': '無法讀取 AI 的回覆，請再試一次。',
   'srv.cantReachAi': '無法連線到 AI 服務。',
 };
