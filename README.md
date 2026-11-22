@@ -52,6 +52,7 @@ Finally, tell Firebase about your site so login works there: **Authentication â†
 | `AVIATIONSTACK_KEY` | no | Turns on live flight status. Free plan: 100 requests/month |
 | `GEMINI_API_KEY` | no | Turns on the AI **Itinerary** tab (Google Gemini). Get a key at aistudio.google.com/apikey |
 | `GEMINI_MODEL` | no | Override the Gemini model name (default `gemini-3.8-flash`) |
+| `GEMINI_FALLBACK_MODELS` | no | Comma-separated models to try when the first is overloaded (default `gemini-3.6-flash,gemini-3.5-flash-lite`) |
 
 Without the optional keys everything still works: you get the comparison links and the tracking links (FlightAware, Flightradar24).
 
@@ -83,7 +84,7 @@ How joining works without a backend: a friend reads `joinCodes/{CODE}` to find t
 
 ## AI itinerary (Gemini)
 
-The **Itinerary** tab sends the trip's dates, flights, hotels and the places your group saved to Gemini, which returns a day-by-day plan: places grouped by area, meals, estimated travel time and distance between stops (starting from the hotel), and a list of places that didn't fit. Everything is editable afterwards (times, order, move to another day, add or delete stops) and auto-saved for the whole team.
+The **Itinerary** tab sends the trip's dates, flights, hotels and the places your group saved to Gemini, which returns a day-by-day plan: places grouped by area, meals, estimated travel time and distance between stops (starting from the hotel), and a list of places that didn't fit. Planning runs as several short requests (first which place goes on which day, then one request per day, with a progress message) so it stays inside Vercel's time limit; if one day fails, its places are listed under Not scheduled. Everything is editable afterwards (times, order, move to another day, add or delete stops) and auto-saved for the whole team.
 
 - Travel times and distances are the model's **estimates** from its own knowledge of the city, not live map data. Each leg has a Google Maps **Directions** link to double-check.
 - The plan is stored in `trips/{id}/itinerary/main`, so after adding this feature **publish the updated `firestore.rules`** (Firebase console, Firestore Database, Rules).

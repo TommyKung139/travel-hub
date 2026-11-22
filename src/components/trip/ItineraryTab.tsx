@@ -16,6 +16,7 @@ import type {
   ItinKind,
   ItinSettings,
   Itinerary,
+  ItinOutline,
   Place,
   TravelMode,
   Trip,
@@ -78,6 +79,7 @@ export default function ItineraryTab({ trip }: { trip: Trip }) {
   const [error, setError] = useState('');
   const [note, setNote] = useState('');
   const [saveState, setSaveState] = useState<SaveState>('idle');
+  const [progress, setProgress] = useState('');
 
   // The latest plan lives in a ref too, so the delayed save never uses a stale copy.
   const planRef = useRef<Itinerary | null>(null);
@@ -146,6 +148,8 @@ export default function ItineraryTab({ trip }: { trip: Trip }) {
     timer.current = setTimeout(() => flushRef.current(), 900);
   }
 
+  // Planning runs as several short requests: first "which place on which day", then one
+  // request per day. Each stays well inside the server time limit and shows progress.
   async function generate() {
     if (plan && !confirm(t('it.confirmRegen'))) return;
     const token = await getToken();
@@ -153,53 +157,125 @@ export default function ItineraryTab({ trip }: { trip: Trip }) {
     setGenerating(true);
     setError('');
     setNote('');
-    try {
-      const res = await fetch('/api/itinerary/generate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({
-          lang,
-          trip: {
-            name: trip.name,
-            destination: trip.destination,
-            start_date: trip.start_date,
-            end_date: trip.end_date,
-          },
-          flights: flights.map((f) => ({
-            flight_number: f.flight_number,
-            flight_date: f.flight_date,
-            origin: f.origin,
-            destination: f.destination,
-            airline: f.airline,
-          })),
-          hotels: hotels.map((h) => ({ name: h.name, address: h.address, check_in: h.check_in, check_out: h.check_out })),
-          places: places.map((p) => ({
-            id: p.id,
-            name: p.name,
-            category: p.category,
-            address: p.address,
-            planned_date: p.planned_date,
-            notes: p.notes,
-            added_by_name: p.added_by_name,
-          })),
-          settings,
-        }),
-      });
-      const json = (await res.json()) as { configured?: boolean; note?: string; error?: string; itinerary?: Itinerary };
-      if (json.error) setError(json.error);
-      else if (json.configured === false) setNote(json.note ?? '');
-      else if (json.itinerary) {
-        const next: Itinerary = { ...json.itinerary, generated_by: displayName };
-        planRef.current = next;
-        setPlan(next);
-        setShowGen(false);
-        dirty.current = true;
-        await flush();
+    setProgress(t('it.step1'));
+
+    const common = {
+      lang,
+      trip: { name: trip.name, destination: trip.destination, start_date: trip.start_date, end_date: trip.end_date },
+      flights: flights.map((f) => ({
+        flight_number: f.flight_number,
+        flight_date: f.flight_date,
+        origin: f.origin,
+        destination: f.destination,
+        airline: f.airline,
+      })),
+      hotels: hotels.map((h) => ({ name: h.name, address: h.address, check_in: h.check_in, check_out: h.check_out })),
+      places: places.map((p) => ({
+        id: p.id,
+        name: p.name,
+        category: p.category,
+        address: p.address,
+        planned_date: p.planned_date,
+        notes: p.notes,
+        added_by_name: p.added_by_name,
+      })),
+      settings,
+    };
+    type Reply = {
+      configured?: boolean;
+      note?: string;
+      error?: string;
+      outline?: ItinOutline;
+      items?: ItinItem[];
+      missing?: string[];
+    };
+    const call = async (extra: Record<string, unknown>): Promise<Reply> => {
+      try {
+        const res = await fetch('/api/itinerary/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ ...common, ...extra }),
+        });
+        return (await res.json()) as Reply;
+      } catch {
+        return { error: t('srv.cantReachAi') };
       }
-    } catch {
-      setError(t('srv.cantReachAi'));
+    };
+
+    try {
+      const first = await call({ stage: 'outline' });
+      if (first.error) {
+        setError(first.error);
+        return;
+      }
+      if (first.configured === false || !first.outline) {
+        setNote(first.note ?? '');
+        return;
+      }
+      const outline = first.outline;
+      const results = new Map<string, ItinItem[]>();
+      const lost = new Map<string, string[]>(); // date -> place ids that the model left out of that day
+      const failed: string[] = [];
+      let firstError = '';
+      let done = 0;
+      let next = 0;
+      setProgress(t('it.stepDays', { done: 0, total: outline.days.length }));
+
+      const worker = async () => {
+        while (next < outline.days.length) {
+          const d = outline.days[next++];
+          let reply = await call({ stage: 'day', day: d });
+          if (reply.error) reply = await call({ stage: 'day', day: d }); // one more try
+          if (reply.error || !reply.items) {
+            failed.push(d.date);
+            firstError = firstError || reply.error || '';
+          } else {
+            results.set(d.date, reply.items);
+            if (reply.missing?.length) lost.set(d.date, reply.missing);
+          }
+          done += 1;
+          setProgress(t('it.stepDays', { done, total: outline.days.length }));
+        }
+      };
+      await Promise.all([worker(), worker()]);
+
+      if (failed.length === outline.days.length) {
+        setError(firstError || t('srv.cantReachAi'));
+        return;
+      }
+
+      const find = (id: string) => places.find((p) => p.id === id);
+      const leftover = (id: string, reason: string) => {
+        const p = find(id);
+        return { id: newId(), title: p?.name ?? '?', place_id: id, address: p?.address ?? '', reason };
+      };
+      const unscheduled = [
+        ...outline.unscheduled.map((u) => leftover(u.place_id, u.reason)),
+        ...[...lost.values()].flat().map((id) => leftover(id, '')),
+        ...outline.days.filter((d) => failed.includes(d.date)).flatMap((d) => d.place_ids.map((id) => leftover(id, t('it.dayFailedReason')))),
+      ];
+      const warnings = [...outline.warnings];
+      if (failed.length) {
+        warnings.push(t('it.dayFailedWarn', { days: failed.map((d) => fmtDate(d)).join(', ') }));
+      }
+      const next0: Itinerary = {
+        days: outline.days.map((d) => ({ id: newId(), date: d.date, title: d.title, items: results.get(d.date) ?? [] })),
+        unscheduled,
+        summary: outline.summary,
+        warnings,
+        settings,
+        generated_by: displayName,
+        generated_at: new Date().toISOString(),
+      };
+      planRef.current = next0;
+      setPlan(next0);
+      setShowGen(false);
+      dirty.current = true;
+      await flush();
+    } finally {
+      setProgress('');
+      setGenerating(false);
     }
-    setGenerating(false);
   }
 
   // ── edit helpers ──
@@ -349,7 +425,7 @@ export default function ItineraryTab({ trip }: { trip: Trip }) {
       {note && <div className="notice">{note}</div>}
       <div className="form-actions">
         <button className="btn primary" disabled={!canGenerate} onClick={generate}>
-          {generating ? t('it.generating') : plan ? t('it.regenerate') : t('it.generate')}
+          {generating ? progress || t('it.generating') : plan ? t('it.regenerate') : t('it.generate')}
         </button>
         {plan && (
           <button className="btn" disabled={generating} onClick={() => setShowGen(false)}>

@@ -158,3 +158,11 @@ export type Itinerary = {
   generated_by: string; // display name
   generated_at: string; // ISO
 };
+
+// Step 1 of planning: which place goes on which day (the day details are filled in one request per day).
+export type ItinOutline = {
+  summary: string;
+  warnings: string[];
+  days: { date: string; title: string; place_ids: string[] }[];
+  unscheduled: { place_id: string; reason: string }[];
+};
