@@ -7,7 +7,9 @@ import { useT } from '@/components/LanguageProvider';
 import Field from '@/components/Field';
 import { directionsLink, mapsLink } from '@/lib/links';
 import { fmtDate, fmtDateTime } from '@/lib/format';
-import type { Key } from '@/lib/i18n';
+import { endTime, KIND_ICON, KIND_LABEL, MODE_ICON, MODE_LABEL } from '@/lib/itinui';
+import DayRoute from '@/components/trip/DayRoute';
+import ItineraryOverview from '@/components/trip/ItineraryOverview';
 import type {
   Flight,
   Hotel,
@@ -31,36 +33,9 @@ const DEFAULT_SETTINGS: ItinSettings = {
   wishes: '',
 };
 
-const KIND_ICON: Record<ItinKind, string> = {
-  place: '📍',
-  meal: '🍽',
-  transit: '🚆',
-  hotel: '🏨',
-  flight: '✈',
-  free: '☕',
-  other: '▫',
-};
-const KIND_LABEL: Record<ItinKind, Key> = {
-  place: 'ik.place',
-  meal: 'ik.meal',
-  transit: 'ik.transit',
-  hotel: 'ik.hotel',
-  flight: 'ik.flight',
-  free: 'ik.free',
-  other: 'ik.other',
-};
 const KINDS = Object.keys(KIND_ICON) as ItinKind[];
-const MODE_ICON: Record<string, string> = { walk: '🚶', transit: '🚇', drive: '🚗' };
-const MODE_LABEL: Record<string, Key> = { walk: 'it.modeWalk', transit: 'it.modeTransit', drive: 'it.modeDrive' };
 
 const newId = () => `i${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
-
-function endTime(time: string, dur: number): string {
-  const m = /^(\d{2}):(\d{2})$/.exec(time);
-  if (!m || !dur) return '';
-  const total = (Number(m[1]) * 60 + Number(m[2]) + dur) % (24 * 60);
-  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
-}
 
 type SaveState = 'idle' | 'saving' | 'saved' | 'error';
 
@@ -80,6 +55,22 @@ export default function ItineraryTab({ trip }: { trip: Trip }) {
   const [note, setNote] = useState('');
   const [saveState, setSaveState] = useState<SaveState>('idle');
   const [progress, setProgress] = useState('');
+  const [view, setViewState] = useState<'overview' | 'edit'>('overview');
+  const setView = (v: 'overview' | 'edit') => {
+    setViewState(v);
+    try {
+      localStorage.setItem('travel-hub-itin-view', v);
+    } catch {
+      // private mode etc.: fine, the choice just won't be remembered
+    }
+  };
+  useEffect(() => {
+    try {
+      if (localStorage.getItem('travel-hub-itin-view') === 'edit') setViewState('edit');
+    } catch {
+      // ignore
+    }
+  }, []);
 
   // The latest plan lives in a ref too, so the delayed save never uses a stale copy.
   const planRef = useRef<Itinerary | null>(null);
@@ -270,6 +261,7 @@ export default function ItineraryTab({ trip }: { trip: Trip }) {
       planRef.current = next0;
       setPlan(next0);
       setShowGen(false);
+      setViewState('overview');
       dirty.current = true;
       await flush();
     } finally {
@@ -438,6 +430,21 @@ export default function ItineraryTab({ trip }: { trip: Trip }) {
 
   if (!plan) return generator;
 
+  if (view === 'overview' && !showGen) {
+    return (
+      <ItineraryOverview
+        plan={plan}
+        trip={trip}
+        hotelFor={hotelFor}
+        onEdit={() => setView('edit')}
+        onRegenerate={() => {
+          setView('edit');
+          setShowGen(true);
+        }}
+      />
+    );
+  }
+
   return (
     <>
       <div className="card">
@@ -451,6 +458,16 @@ export default function ItineraryTab({ trip }: { trip: Trip }) {
             </span>
             <button className="btn small" onClick={load}>
               {t('it.reload')}
+            </button>
+            <button
+              className="btn small primary"
+              onClick={async () => {
+                if (timer.current) clearTimeout(timer.current);
+                await flush();
+                setView('overview');
+              }}
+            >
+              ✓ {t('ov.done')}
             </button>
             <button className="btn small" onClick={() => setShowGen((s) => !s)}>
               {t('it.regenerate')}
@@ -604,6 +621,8 @@ function DayCard({
           🏨 {hotel.name}
         </div>
       )}
+
+      <DayRoute day={day} hotel={hotelPlace} destination={trip.destination} />
 
       {day.items.length === 0 ? (
         <p className="muted">{t('it.noStops')}</p>

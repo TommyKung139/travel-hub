@@ -465,3 +465,264 @@ textarea.input {
   margin: 0;
   color: #e3e8ef;
 }
+
+/* ───── itinerary: day route strip ───── */
+.route {
+  margin: 0.2rem 0 0.9rem;
+}
+.route-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1rem;
+  padding: 0.55rem 0.75rem;
+  background: var(--accent-soft);
+  border-radius: 10px;
+  font-size: 0.92rem;
+}
+.route-fact b {
+  font-size: 1.05rem;
+}
+.route-rec {
+  font-weight: 600;
+  color: var(--accent);
+}
+.route-strip .btn {
+  margin-left: auto;
+}
+.route-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.45rem;
+}
+.route-chip {
+  font-size: 0.82rem;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0.12rem 0.6rem;
+  background: #fff;
+}
+.route-map {
+  margin-top: 0.6rem;
+}
+.route-map iframe {
+  width: 100%;
+  height: 380px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--line);
+}
+
+/* ───── itinerary: clean overview ───── */
+.ov-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.4rem;
+  margin-top: 0.7rem;
+  color: var(--muted);
+}
+.ov-stats b {
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 1.3rem;
+}
+.ov-warn {
+  margin-top: 0.6rem;
+  background: var(--amber-soft);
+  border-radius: 10px;
+  padding: 0.45rem 0.8rem;
+}
+.ov-warn summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.ov-warn ul {
+  margin: 0.4rem 0 0.2rem;
+  padding-left: 1.2rem;
+}
+.ov-day-head {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin-bottom: 0.7rem;
+}
+.ov-daynum {
+  flex: 0 0 auto;
+  min-width: 76px;
+  text-align: center;
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-radius: 12px;
+  padding: 0.35rem 0.6rem;
+  line-height: 1.2;
+}
+.ov-daynum span {
+  display: block;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+.ov-daynum b {
+  font-size: 0.95rem;
+}
+.ov-line {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ov-line > li {
+  position: relative;
+}
+.ov-line > li::before {
+  content: '';
+  position: absolute;
+  left: calc(66px + 0.7rem + 17px);
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--line);
+}
+.ov-line > li:first-child::before {
+  top: 20px;
+}
+.ov-line > li:last-child::before {
+  bottom: auto;
+  height: 20px;
+}
+.ov-line > li:only-child::before {
+  display: none;
+}
+.ov-stop {
+  position: relative;
+  display: grid;
+  grid-template-columns: 66px 34px 1fr;
+  column-gap: 0.7rem;
+  padding: 0.3rem 0 0.55rem;
+}
+.ov-time {
+  text-align: right;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  padding-top: 0.35rem;
+}
+.ov-time small {
+  display: block;
+  font-weight: 400;
+  color: var(--muted);
+}
+.ov-dot {
+  position: relative;
+  z-index: 1;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #fff;
+  border: 2px solid var(--accent);
+  font-size: 0.95rem;
+}
+.ov-dot.k-meal {
+  border-color: var(--coral);
+  background: var(--coral-soft);
+}
+.ov-dot.k-hotel,
+.ov-dot.k-flight,
+.ov-dot.k-transit {
+  border-color: var(--muted);
+  background: #f2f4f7;
+}
+.ov-dot.k-free,
+.ov-dot.k-other {
+  border-style: dashed;
+  border-color: var(--line);
+}
+.ov-title {
+  font-weight: 700;
+  padding-top: 0.3rem;
+}
+.ov-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 0.9rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.ov-notes {
+  margin-top: 0.25rem;
+  font-size: 0.92rem;
+}
+.ov-leg {
+  position: relative;
+  z-index: 1;
+  padding: 0.1rem 0 0.1rem calc(66px + 0.7rem + 34px + 0.7rem);
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+.ov-unscheduled {
+  background: #fbfaf7;
+}
+
+@media (max-width: 560px) {
+  .ov-stop {
+    grid-template-columns: 50px 30px 1fr;
+    column-gap: 0.5rem;
+  }
+  .ov-dot {
+    width: 30px;
+    height: 30px;
+  }
+  .ov-line > li::before {
+    left: calc(50px + 0.5rem + 14px);
+  }
+  .ov-leg {
+    padding-left: calc(50px + 0.5rem + 30px + 0.5rem);
+  }
+  .route-strip .btn {
+    margin-left: 0;
+  }
+}
+
+/* print: just the itinerary on paper */
+@media print {
+  .topbar,
+  .banner,
+  .tabs,
+  .no-print {
+    display: none !important;
+  }
+  html,
+  body {
+    background: #fff;
+  }
+  .container {
+    max-width: none;
+    padding: 0;
+  }
+  .card {
+    box-shadow: none;
+    break-inside: avoid;
+  }
+  .ov-day {
+    break-inside: avoid;
+  }
+  .ov-warn {
+    background: none;
+    border: 1px solid var(--line);
+  }
+  .ov-warn[open] summary ~ * {
+    display: block;
+  }
+  .route-strip {
+    border: 1px solid var(--line);
+    background: #fff;
+  }
+  .ov-daynum {
+    background: #fff;
+    color: var(--ink);
+    border: 2px solid var(--ink);
+  }
+}

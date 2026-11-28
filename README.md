@@ -51,6 +51,7 @@ Finally, tell Firebase about your site so login works there: **Authentication â†
 | `SERPAPI_KEY` | no | Turns on the **Show prices here too** button (live fares from Google Flights via SerpApi). Free plan: 250 searches/month |
 | `AVIATIONSTACK_KEY` | no | Turns on live flight status. Free plan: 100 requests/month |
 | `GEMINI_API_KEY` | no | Turns on the AI **Itinerary** tab (Google Gemini). Get a key at aistudio.google.com/apikey |
+| `NEXT_PUBLIC_GOOGLE_MAPS_KEY` | no | Shows each day's route map inside the page (Google Maps Embed API). Without it the button opens Google Maps in a new tab |
 | `GEMINI_MODEL` | no | Override the Gemini model name (default `gemini-3.8-flash`) |
 | `GEMINI_FALLBACK_MODELS` | no | Comma-separated models to try when the first is overloaded (default `gemini-3.6-flash,gemini-3.5-flash-lite`) |
 
@@ -89,6 +90,12 @@ The **Itinerary** tab sends the trip's dates, flights, hotels and the places you
 - Travel times and distances are the model's **estimates** from its own knowledge of the city, not live map data. Each leg has a Google Maps **Directions** link to double-check.
 - The plan is stored in `trips/{id}/itinerary/main`, so after adding this feature **publish the updated `firestore.rules`** (Firebase console, Firestore Database, Rules).
 - It needs a `GEMINI_API_KEY` set on Vercel (Settings, Environment Variables), then a redeploy. The key stays on the server and is never sent to the browser. Each person can generate up to 12 plans per hour.
+
+### Overview, day route and printing
+
+When you press **Done editing**, the Itinerary tab switches to a clean read-only overview: one timeline per day with times, stops, travel legs and notes. **Edit** goes back to the editor, and **Print / PDF** prints just the itinerary (choose "Save as PDF" in the print dialog).
+
+Every day has a strip showing the estimated distance, travel time and the recommended way to get around (worked out from the travel legs: mostly on foot, mostly public transit, and so on). The **Day route map** button opens Google Maps with the whole day (hotel, every stop in order, back to the hotel). Google only draws multi-stop routes for walking or driving, so for train and bus times each leg has its own Directions link. To show the map inside the page instead of a new tab, set `NEXT_PUBLIC_GOOGLE_MAPS_KEY` (Google Cloud Console, enable "Maps Embed API", create an API key and restrict it to your site's URL), then redeploy.
 
 ## First run: if the build complains
 

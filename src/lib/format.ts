@@ -60,3 +60,18 @@ export function fmtDateTime(s: string | null | undefined): string {
 export function formatCode(code: string): string {
   return code.length === 6 ? `${code.slice(0, 3)}-${code.slice(3)}` : code;
 }
+
+// "2026-12-05" -> "Sat, Dec 5" / "12月5日 週六" (no timezone shifting)
+export function fmtDay(d: string | null | undefined): string {
+  if (!d) return '';
+  const [y, m, day] = d.slice(0, 10).split('-').map(Number);
+  if (!y || !m || !day) return d;
+  const date = new Date(y, m - 1, day);
+  return date.toLocaleDateString(loc(), { weekday: 'short', month: 'short', day: 'numeric' });
+}
+
+// 52 -> "52 min" / "52 分鐘", 135 -> "2h 15m" / "2小時15分"
+export function fmtMinutes(min: number): string {
+  if (min >= 60) return fmtDuration(min);
+  return getLang() === 'zh' ? `${min} 分鐘` : `${min} min`;
+}
